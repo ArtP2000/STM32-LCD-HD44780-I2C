@@ -1,14 +1,9 @@
 /**
  * Copyright Nikita Bulaev 2017
+ * Copyright ArtP2000 2026
  *
- * STM32 HAL libriary for LCD display based on HITACHI HD44780U chip.
- *
- * ===========================================================================
- * WARNING!
- *
- * YOU MUST INCLUDE CORRECT STM32 HAL LIB HEAR. THIS LIB WAS TESTED ON STM32F3
- * PLEASE, INCLUDE CORRECT ONE!
- * ===========================================================================
+ * libopencm3 library for LCD displays based on HITACHI HD44780U
+ * and the PCF8574 I2C expander.
  *
  * THIS SOFTWARE IS PROVIDED "AS IS"
  * AND ANY EXPRESS, IMPLIED OR STATUTORY WARRANTIES, INCLUDING, BUT NOT
@@ -27,18 +22,24 @@
 #ifndef LCD_HD44780_I2C_H
 #define LCD_HD44780_I2C_H 120
 
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <libopencm3/stm32/i2c.h>
+
 /* C++ detection */
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#include "stm32f3xx_hal.h"
-
 #define LCD_BIT_RS                 ((uint8_t)0x01U)
 #define LCD_BIT_RW                 ((uint8_t)0x02U)
 #define LCD_BIT_E                  ((uint8_t)0x04U)
-#define LCD_BIT_BACKIGHT_ON        ((uint8_t)0x08U)
-#define LCD_BIT_BACKIGHT_OFF       ((uint8_t)0x00U)
+#define LCD_BIT_BACKLIGHT_ON       ((uint8_t)0x08U)
+#define LCD_BIT_BACKLIGHT_OFF      ((uint8_t)0x00U)
+/* Keep the original macro spellings for compatibility. */
+#define LCD_BIT_BACKIGHT_ON        LCD_BIT_BACKLIGHT_ON
+#define LCD_BIT_BACKIGHT_OFF       LCD_BIT_BACKLIGHT_OFF
 
 #define LCD_MODE_4BITS             ((uint8_t)0x02U)
 #define LCD_BIT_1LINE              ((uint8_t)0x00U)
@@ -88,18 +89,15 @@ extern "C" {
 #define lcdCursorDirToLeft()       lcdCommand(LCD_CURSOR_DIR_LEFT, LCD_PARAM_SET)
 #define lcdCursorHome()            lcdCommand(LCD_CURSOR_HOME, LCD_PARAM_SET)
 
-#ifndef bool
-typedef enum {
-    false,
-    true
-} bool;
-#endif
+/* Return a continuously advancing millisecond counter (uint32_t wrap is OK). */
+typedef uint32_t (*LCDMillis)(void);
 
 typedef struct {
-    I2C_HandleTypeDef * hi2c;  // I2C Struct
+    uint32_t i2c;              // libopencm3 I2C peripheral (I2C1, I2C2, ...)
+    LCDMillis millis;          // Application-provided millisecond counter
     uint8_t lines;             // Lines of the display
     uint8_t columns;           // Columns
-    uint8_t address;           // I2C address shifted left by 1
+    uint8_t address;           // Unshifted 7-bit I2C address
     uint8_t backlight;         // Backlight
     uint8_t modeBits;          // Display on/off control bits
     uint8_t entryBits;         // Entry mode set bits
@@ -123,13 +121,15 @@ typedef enum {
 } LCDCommands;
 
 
-bool lcdInit(I2C_HandleTypeDef *hi2c, uint8_t address, uint8_t lines, uint8_t rows);
+/* Configure and enable the I2C peripheral at 100 kHz before calling lcdInit. */
+bool lcdInit(uint32_t i2c, uint8_t address, uint8_t lines, uint8_t columns,
+             LCDMillis millis);
 bool lcdCommand(LCDCommands command, LCDParamsActions action);
 bool lcdBacklight(uint8_t command);
-bool lcdSetCursorPosition(uint8_t line, uint8_t row);
-bool lcdPrintStr(uint8_t * data, uint8_t length);
+bool lcdSetCursorPosition(uint8_t column, uint8_t line);
+bool lcdPrintStr(const uint8_t *data, size_t length);
 bool lcdPrintChar(uint8_t data);
-bool lcdLoadCustomChar(uint8_t cell, uint8_t * charMap);
+bool lcdLoadCustomChar(uint8_t cell, const uint8_t charMap[8]);
 
 /* C++ detection */
 #ifdef __cplusplus
