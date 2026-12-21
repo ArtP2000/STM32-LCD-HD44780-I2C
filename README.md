@@ -1,15 +1,30 @@
-# STM32 HAL Libriary for LCD Based on Hitachi HD44780
-## What is it for?
-I wrote this libriary as I'm sick and tired of other libs based on Arduino lib [LiquidCrystal_I2C](https://github.com/marcoschwartz/LiquidCrystal_I2C). This one is for STM32 but can be adopted for every chip using C99.
+# STM32 LCD HD44780 I2C library for libopencm3
 
-Anyway it is written for I2C expander based on [PCF8574](https://www.nxp.com/docs/en/data-sheet/PCF8574_PCF8574A.pdf?pspll=1).
+This is a libopencm3 port of [STM32-LCD-HD44780-I2C](https://github.com/firebull/STM32-LCD-HD44780-I2C) by Nikita Bulaev. The library controls LCD modules based on the HD44780 controller and a PCF8574 or PCF8574A I2C expander.
 
-## Why is it better?
-There are several reasons:
-1. This lib **does not** use any hardware delays. 
-2. This lib uses DMA to send data to display
-3. This lib uses some tricks using I2C timings
-4. This lib is written on clean C99
+## Features
 
-## How it works and how to use it?
-Read full description and documentation [here](http://blog.bulki.me/STM32-LCD-HD44780-I2C/).
+- C99, using the STM32 libopencm3 I2C API.
+- Synchronous I2C writes at 100 kHz, with timeouts and NACK detection.
+- The application provides the configured I2C peripheral and a millisecond counter. GPIO, clock and timer configuration remain under application control.
+- STM32 I2C v1 and v2 peripherals.
+- Display, backlight, cursor, scrolling and custom CGRAM character functions from the original library.
+
+## Usage
+
+Add `Src/lcd_hd44780_i2c.c` to your project, add `Inc` to its include search paths, and link against libopencm3 for the target STM32 family.
+
+Configure the I2C bus at 100 kHz and provide a function returning an advancing millisecond count. Initialize the display with
+
+```c
+lcdInit(I2C1, 0x27, 2, 16, millis);
+```
+
+The address is a 7-bit value without a left shift. The arguments after the address specify lines, columns and the millisecond counter function.
+
+- [English documentation](docs/README.md)
+- [Документация на русском](docs/README.RU.md)
+
+## License
+
+MIT. See [LICENSE](LICENSE). Original library copyright (c) 2017 Nikita Bulaev.
